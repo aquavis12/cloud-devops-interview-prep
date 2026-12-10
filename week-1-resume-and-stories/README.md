@@ -76,6 +76,39 @@ Write it, say it out loud 5 times, and record yourself once.
 - What is the biggest infrastructure challenge in the next 6 months?
 - How do you measure success for this role in the first 90 days?
 
+## Q&A: Experience questions
+
+These are answer outlines. Fill them with your own real project, tools and numbers.
+
+**1. Walk me through your current architecture. What would you change if you started again?**
+Draw it in order: users, DNS/CDN, load balancer, compute, data, networking, CI/CD, monitoring. Then say what you would change and why, for example "I would use Infrastructure as Code from day one", "split accounts per environment", or "add alerting earlier". Showing honest improvements shows seniority.
+
+**2. Biggest production incident you handled?**
+Use STAR. Impact (who and how long), detection (alert or user report), mitigation (what stopped the bleeding first), root cause, permanent fix (monitoring, runbook, automation), and the result (for example recovery time cut from 90 to 25 minutes).
+
+**3. A decision that turned out wrong?**
+Pick a real but not catastrophic one. Explain what you knew then, why it was reasonable, how you noticed, how you fixed it, and the rule you follow now (for example "I now test in staging with production-like load"). Never blame others.
+
+**4. What did you automate that saved the most time?**
+Name the manual task, how often it ran, the tool (Terraform, Python, Lambda, GitHub Actions), time saved per week, and how you proved it (before and after numbers).
+
+**5. A technical disagreement with a teammate or manager?**
+Show you listened, used data (a small proof of concept, cost or risk numbers), found a trade-off, and kept the relationship. If you lost the argument, say you committed to the decision and helped it succeed.
+
+**6. Three urgent things at once?**
+Ask for impact: customer-facing and revenue first, security risks next, internal convenience last. Communicate what you will do first and what waits, and ask for help where needed.
+
+**7. How do you keep learning?**
+Be specific: a lab or project you built recently, a certification, a service launch you tried hands-on, a blog or channel you follow. Give one thing you learned in the last 3 months and used at work.
+
+**8. Achievement you are most proud of?**
+Choose one with business impact (cost, reliability, speed) and say what you personally did. End with what it enabled for the team.
+
+**Follow-ups to be ready for**
+- *Why that tool over alternatives?* Compare 2 or 3 options on cost, team skills, maturity and lock-in, and say what you chose and why.
+- *What breaks first at 10x traffic?* Usually the database (connections, single writer), then stateful components, then NAT or network limits. Say how you would measure and scale it.
+- *Your contribution versus the team's?* Say "I designed X, the team implemented Y" with exact details.
+
 ## Week 1 checklist
 
 - [ ] Resume rewritten with impact bullets

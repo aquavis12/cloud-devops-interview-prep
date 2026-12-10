@@ -92,18 +92,102 @@ Self-score each answer from 1 to 3:
 5. How would you secure a CI/CD pipeline that deploys to production?
 6. Tell me about the hardest production issue you solved. (Use your Week 1 story.)
 
-## Extra question bank
+## Q&A: Extra questions with answers
 
-1. Design a multi-region setup. When is it worth the cost?
-2. How would you migrate a monolith from on-premises to AWS with minimal downtime?
-3. Design logging, monitoring and alerting for 50 microservices.
-4. How do you decide between EC2, ECS, EKS and Lambda for a new workload?
-5. Your on-call gets 100 alerts a night. How do you fix alert fatigue?
-6. How do you do a blameless postmortem? What goes in it?
-7. What are SLI, SLO and SLA? Give an example.
-8. How would you handle a sudden 10x traffic spike?
-9. How do you design for least privilege across 20 AWS accounts? (AWS Organizations, SCPs, roles)
-10. Tell me about a time you reduced cost or risk at scale.
+**1. Design a multi-region setup. When is it worth the cost?**
+Worth it for very strict RTO and RPO, regulation, or global latency needs. Use Route 53 health checks and routing (failover or latency), replicated data (Aurora Global Database, DynamoDB global tables, S3 replication), infrastructure as code so both regions are identical, and regular failover tests. Mention the cost and complexity (data consistency, double the spend) and that many systems only need multi-AZ plus backups.
+
+**2. Migrate a monolith from on-premises to AWS with minimal downtime?**
+Assess and map dependencies, build the landing zone (accounts, network, IAM), choose the strategy (rehost first, then improve), replicate data continuously (for example AWS DMS for databases), test thoroughly, cut over with lowered DNS TTL, keep a rollback plan, and monitor closely afterwards.
+
+**3. Logging, monitoring and alerting for 50 microservices?**
+Standard structured logs to a central place (CloudWatch Logs or an ELK or Loki stack), metrics per service (latency, traffic, errors, saturation), distributed tracing, dashboards per service and a global one, alerts based on SLOs, runbooks linked from alerts, and a consistent tagging and naming standard.
+
+**4. EC2, ECS, EKS or Lambda for a new workload?**
+Lambda for event-driven and spiky workloads with short tasks. ECS (Fargate) for containers without Kubernetes overhead. EKS when you need the Kubernetes ecosystem, portability or advanced scheduling and have the team skills. EC2 for full control, special software or steady high utilisation. Decide using team skills, traffic pattern, cost and operational effort.
+
+**5. On-call gets 100 alerts a night.**
+Audit the alerts: delete ones nobody acts on, make alerts symptom-based (user impact), tune thresholds, group duplicates, add severity levels, automate common fixes, write runbooks, and review alert quality after each on-call rotation.
+
+**6. How do you run a blameless postmortem?**
+Within a few days, with a timeline, impact, root cause (use "five whys"), what went well, what went badly, and action items with owners and dates. Focus on systems and processes, not people.
+
+**7. What are SLI, SLO and SLA?**
+SLI is a measurement (for example the percentage of successful requests). SLO is the target (99.9% over 30 days). SLA is the contract with customers, with consequences if missed. The gap between 100% and the SLO is the error budget, which guides how fast you can release.
+
+**8. A sudden 10x traffic spike?**
+Short term: scale out (Auto Scaling, pre-warmed capacity), cache aggressively (CDN, application cache), shed or rate-limit non-critical traffic, and protect the database (connection pools, read replicas). Long term: load test, find bottlenecks, and use queues to absorb bursts.
+
+**9. Least privilege across 20 AWS accounts?**
+AWS Organizations with separate accounts per environment or workload, SCPs as guardrails, centralised sign-in with IAM Identity Center and role-based access, permission boundaries, no long-term keys, Access Analyzer and regular access reviews, and central logging in a dedicated account.
+
+**10. A time you reduced cost or risk at scale?**
+Use your own story: what you found (idle resources, oversized instances, missing tags, public exposure), how you measured it, what you changed, the exact saving or risk removed, and how you prevented it from coming back (budgets, guardrails, automation).
+
+## Commands for incidents and scripting
+
+### Quick triage on a Linux server
+```bash
+uptime; free -m; df -h
+top -b -n1 | head -20
+ss -s; ss -tulpn
+dmesg -T | tail -30
+journalctl -p err -n 50 --no-pager
+last -n 10                              # recent logins
+sudo ausearch -m USER_LOGIN -ts today   # auth events (auditd)
+```
+
+### Logs and metrics
+```bash
+aws logs tail /aws/ec2/app --since 1h --follow
+aws logs filter-log-events --log-group-name NAME --filter-pattern "ERROR" --start-time $(date -d '1 hour ago' +%s)000
+aws cloudwatch get-metric-statistics --namespace AWS/EC2 --metric-name CPUUtilization \
+  --dimensions Name=InstanceId,Value=i-xxxx --start-time 2026-12-10T00:00:00Z \
+  --end-time 2026-12-10T12:00:00Z --period 300 --statistics Average
+```
+
+### Backups and recovery
+```bash
+aws rds create-db-snapshot --db-instance-identifier DB --db-snapshot-identifier DB-manual-2026-12-10
+aws rds restore-db-instance-to-point-in-time --source-db-instance-identifier DB \
+  --target-db-instance-identifier DB-restore --restore-time 2026-12-10T10:00:00Z
+aws ec2 create-snapshot --volume-id vol-xxxx --description "before change"
+aws s3api put-bucket-versioning --bucket BUCKET --versioning-configuration Status=Enabled
+```
+
+### Small bash and Python habits that impress
+```bash
+set -euo pipefail                       # first line of a safe bash script
+for i in $(aws ec2 describe-instances --query 'Reservations[].Instances[].InstanceId' --output text); do echo "$i"; done
+```
+```python
+import boto3
+ec2 = boto3.client("ec2")
+for r in ec2.describe_volumes(Filters=[{"Name": "status", "Values": ["available"]}])["Volumes"]:
+    print(r["VolumeId"], r["Size"])      # unattached EBS volumes
+```
+Be ready to explain a short script you wrote at work: what it does, how it handles errors, and how you ran it safely.
+
+## Rapid-fire round (one-line answers)
+
+| Question | Answer |
+|---|---|
+| RPO vs RTO | Data you can lose vs time you can be down |
+| Horizontal vs vertical scaling | More machines vs bigger machine |
+| Stateful vs stateless | Keeps data locally vs any instance can serve any request |
+| Forward vs reverse proxy | Client side vs server side |
+| Symmetric vs asymmetric encryption | One shared key vs public and private key pair |
+| What is a bastion host | Hardened entry server to reach private resources (SSM Session Manager can replace it) |
+| What is a CDN | Edge caches that serve content closer to users |
+| Cache invalidation strategies | TTL, versioned file names, explicit invalidation |
+| What is a dead-letter queue | Holds messages that failed processing repeatedly |
+| SQS vs SNS vs EventBridge | Queue (pull, decouple) vs pub/sub fan-out (push) vs event bus with rules and routing |
+| What is eventual consistency | Replicas become consistent after a short delay |
+| What is a circuit breaker | Stops calling a failing dependency to avoid cascading failure |
+| What is chaos engineering | Injecting failures on purpose to find weaknesses |
+| Shift left security | Test and scan early in the pipeline |
+| What is the shared responsibility model | AWS secures the cloud, you secure what you put in it |
+| Spot vs On-Demand vs Savings Plans | Cheap interruptible vs flexible pay-as-you-go vs commitment discount |
 
 ## Final checklist
 
